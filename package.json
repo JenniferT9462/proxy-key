@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "A tiny server that keeps an AI key secret for a GitHub Pages site.",
   "main": "server.js",
+  "type": "module",
   "scripts": {
     "start": "node server.js"
   },
