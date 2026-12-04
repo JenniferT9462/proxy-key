@@ -55,14 +55,33 @@ async function askGemini(message, system) {
   }
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
-    body: JSON.stringify(body),
-  });
+
+  // Gemini sometimes says 503 "busy". Wait a moment and ask again (3 tries).
+  let response;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": API_KEY,
+      },
+      body: JSON.stringify(body),
+    });
+    if (response.status !== 503 || attempt === 3) break;
+    console.log(`Gemini is busy (503). Trying again (${attempt + 1} of 3)...`);
+    await new Promise(function (resolve) {
+      setTimeout(resolve, attempt * 1500);
+    });
+  }
 
   if (!response.ok) {
     console.log("Gemini said no:", response.status, await response.text());
+    if (response.status === 503) {
+      return {
+        error: "The AI is busy right now (status 503). Try again in a minute.",
+        status: 503,
+      };
+    }
     return {
       error: `The AI said no (status ${response.status}).`,
       status: response.status,
@@ -210,7 +229,9 @@ const server = createServer(function (req, res) {
       if (result.error) {
         return sendJson(
           res,
-          result.status === 429 ? 429 : 502,
+          result.status === 429 || result.status === 503
+            ? result.status
+            : 502,
           { error: result.error },
           corsOrigin,
         );
