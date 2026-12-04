@@ -26,7 +26,8 @@ const allowedOrigins = [
   (process.env.ALLOWED_ORIGIN || "")
     .split(",")
     .map(function (origin) {
-      return origin.trim().replace(/\/$/, "");
+      // Browsers send the address in lowercase, so JenniferT9462 works too.
+      return origin.trim().replace(/\/$/, "").toLowerCase();
     })
     .filter(function (origin) {
       return origin !== "";
